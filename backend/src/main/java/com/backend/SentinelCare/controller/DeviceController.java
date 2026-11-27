@@ -20,7 +20,7 @@ public class DeviceController {
     @Autowired
     private DeviceService deviceService;
 
-    // 🟢 1. BỔ SUNG: API Lấy danh sách toàn bộ thiết bị (Camera & Wearable) của người dùng
+    //  API Lấy danh sách toàn bộ thiết bị (Camera & Wearable) của người dùng
     @GetMapping
     public ResponseEntity<?> getAllDevices() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

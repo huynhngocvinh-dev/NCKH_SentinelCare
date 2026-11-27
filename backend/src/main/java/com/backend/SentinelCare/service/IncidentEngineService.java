@@ -2,6 +2,7 @@ package com.backend.SentinelCare.service;
 
 import com.backend.SentinelCare.dto.CameraWebhookRequest;
 import com.backend.SentinelCare.dto.IotEventRequest;
+import com.backend.SentinelCare.dto.IotAlertCommand;
 import com.backend.SentinelCare.model.*;
 import com.backend.SentinelCare.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -31,6 +33,7 @@ public class IncidentEngineService {
     private final IncidentNotificationService notificationService;
     private final IncidentTimerService timerService;
     private final TransactionTemplate txTemplate;
+    private static final int IOT_CONFIRM_TIMEOUT_SECONDS = 25;
 
     // 1. TIẾP NHẬN CAMERA WEBHOOK: Bỏ qua đếm ngược 25s, cảnh báo ngay
     @Transactional
@@ -98,18 +101,14 @@ public class IncidentEngineService {
         incident.setCallEscalationStatus(FallIncident.CallEscalationStatus.CALL_NOT_STARTED);
         incident = incidentRepository.save(incident);
 
-        // Báo động xuống thiết bị đeo IoT (Rung/Còi)
-        sendAlertSignalToIotDevice(device.getDeviceSerial());
-
         // Kích hoạt đếm ngược 25s
         trigger25sIotVerificationWindow(incident.getId());
         return incident;
     }
 
-    // 3. CỬA SỔ XÁC MINH 25 GIÂY CHO IOT (không chặn luồng, chạy qua bộ hẹn giờ)
     public void trigger25sIotVerificationWindow(Long incidentId) {
-        log.info("[IOT DEVICE] bat dau dem nguoc 25s cho su co ID {}...", incidentId);
-        timerService.runAfter(25, "IoT-25s-" + incidentId, () -> handleIotTimeout(incidentId));
+        log.info("[IOT DEVICE] bat dau dem nguoc {}s cho su co ID {}...", IOT_CONFIRM_TIMEOUT_SECONDS, incidentId);
+        timerService.runAfter(IOT_CONFIRM_TIMEOUT_SECONDS, "IoT-25s-" + incidentId, () -> handleIotTimeout(incidentId));
     }
 
     private void handleIotTimeout(Long incidentId) {
@@ -170,9 +169,27 @@ public class IncidentEngineService {
         }
     }
 
-    private void sendAlertSignalToIotDevice(String deviceSerial) {
-        log.warn(" [IOT] Chua tich hop kenh gui lenh coi/rung xuong thiet bi {} (can MQTT/HTTP phia firmware).",
-                deviceSerial);
+    /**
+     * Đóng gói lệnh yêu cầu xác nhận trong 25s. Backend KHÔNG đẩy xuống ESP32;
+     * lệnh được trả trong HTTP response, điện thoại sẽ chuyển tiếp qua BLE để bật
+     * còi/rung.
+     */
+    public IotAlertCommand buildAlertCommand(FallIncident incident) {
+        String serial = incident.getIotDevice() != null ? incident.getIotDevice().getDeviceSerial() : null;
+
+        IotAlertCommand command = IotAlertCommand.builder()
+                .command("REQUEST_CONFIRM")
+                .eventId(incident.getId())
+                .deviceSerial(serial)
+                .timeoutSeconds(IOT_CONFIRM_TIMEOUT_SECONDS)
+                .buzzer(true)
+                .vibrate(true)
+                .expiresAtEpochMs(Instant.now().plusSeconds(IOT_CONFIRM_TIMEOUT_SECONDS).toEpochMilli())
+                .build();
+
+        log.info("[IOT] Dong goi lenh xac nhan {}s cho thiet bi {} (eventId={}), dien thoai se chuyen tiep qua BLE.",
+                IOT_CONFIRM_TIMEOUT_SECONDS, serial, incident.getId());
+        return command;
     }
 
     private FallIncident triggerImmediateSos(IotDevice device, MonitoredSubject patient, Double lat, Double lng) {

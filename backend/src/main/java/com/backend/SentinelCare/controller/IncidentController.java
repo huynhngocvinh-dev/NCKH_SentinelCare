@@ -72,8 +72,19 @@ public class IncidentController {
                     "message", "Sự kiện " + request.getEventType() + " đã được xử lý thành công"));
         }
 
+        // Chỉ sự cố đang chờ xác nhận (PENDING)
+        if (incident.getStatus() == FallIncident.IncidentStatus.PENDING) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "Tiếp nhận tín hiệu IoT Band thành công. kích hoạt đếm ngược 25s!",
+                    "incidentId", incident.getId(),
+                    "status", incident.getStatus().name(),
+                    "deviceSerial", request.getDeviceSerial(),
+                    "alertCommand", incidentEngineService.buildAlertCommand(incident)));
+        }
+
+        // SOS_NOW / CONFIRM_NOW: đã CONFIRMED_FALL
         return ResponseEntity.ok(Map.of(
-                "message", "Tiếp nhận tín hiệu IoT Band thành công. kích hoạt đếm ngược 25s!",
+                "message", "Đã ghi nhận sự cố và bắt đầu cảnh báo.",
                 "incidentId", incident.getId(),
                 "status", incident.getStatus().name(),
                 "deviceSerial", request.getDeviceSerial()));
