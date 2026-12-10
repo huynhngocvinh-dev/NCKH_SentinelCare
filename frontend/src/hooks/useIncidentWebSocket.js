@@ -3,8 +3,7 @@ import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import { useAuth } from "../context/AuthContext.jsx";
 
-const WS_URL =
-  import.meta.env.VITE_WS_URL || "http://localhost:8080/ws-sentinel";
+const WS_URL = import.meta.env.VITE_WS_URL;
 
 // Một kết nối STOMP dùng chung cho Navbar, IncidentModal... (đếm số nơi đang dùng)
 const listeners = new Set();

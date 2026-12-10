@@ -62,8 +62,8 @@ public class IncidentController {
     public ResponseEntity<?> receiveIotEvent(
             @RequestHeader(value = "X-Device-Key", required = false) String deviceKey,
             @Valid @RequestBody IotEventRequest request) {
-        if (!isValidDeviceKey(deviceKey))
-            return unauthorizedDevice();
+        // if (!isValidDeviceKey(deviceKey))
+        // return unauthorizedDevice();
 
         FallIncident incident = incidentEngineService.processIotEvent(request);
 

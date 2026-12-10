@@ -286,7 +286,7 @@ export default function Login() {
               className="w-full bg-white hover:bg-slate-100 text-slate-700 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 border border-slate-200/80 transition-colors cursor-pointer"
             >
               <FcGoogle className="w-4 h-4" />
-              <span>Tài khoản Google Workspace Y Tế</span>
+              <span>Tài khoản Google</span>
             </button>
 
             <p className="mt-6 text-center text-xs text-slate-500 font-medium">
