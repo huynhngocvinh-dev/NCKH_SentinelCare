@@ -10,6 +10,7 @@ const api = axios.create({
     "Content-Type": "application/json",
     // Bắt buộc với POST/PUT/DELETE để backend chống CSRF
     "X-Requested-With": "XMLHttpRequest",
+    "ngrok-skip-browser-warning": "true",
   },
 });
 
